@@ -91,7 +91,7 @@ async function run(browser) {
   const send = (data) => page.evaluate((msg) => frames[0].postMessage(msg, '*'), data)
   const sync = async (view = project(), read_only = false, motion = null) => {
     assert.deepEqual(view.ui_directives, [
-      { component: 'layout', root: { kind: 'item', content: { component: 'sandbox_panel' } } },
+      { component: 'layout', root: { kind: 'item', height: 'auto', content: { component: 'sandbox_panel' } } },
     ])
     await send({ type: 'view_sync', view, read_only, speed: 1, presentation: motion })
     await panel.waitForSelector('#center')
@@ -120,6 +120,12 @@ async function run(browser) {
   }
   const edits = () => page.evaluate(() => calls.filter((c) => c.type === 'action_update'))
   await page.waitForFunction(() => calls.find((c) => c.type === 'ready'))
+  await send({ type: 'layout_mode', height: 'auto' })
+  // 竖屏时按牌桌宽度上报自然高度，不能让面板上下留出整屏空白。
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.waitForFunction(() => calls.findLast((c) => c.type === 'resize')?.height === 180)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.waitForFunction(() => calls.findLast((c) => c.type === 'resize')?.height === 720)
   if (process.env.NATIVE_VIEW) {
     const filename = process.env.NATIVE_VIEW
     const opening = JSON.parse(fs.readFileSync(filename))
