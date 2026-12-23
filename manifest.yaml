@@ -1,7 +1,7 @@
-schema_version: "1.2"
+schema_version: "1.3"
 plugin_id: "chinese_mahjong"
 name: "中国麻将"
-version: "0.1.0"
+version: "0.2.0"
 engine_api_version: "^2.0"
 author: ATP · 牌图 lietxia
 license: "MIT / M+（详见 NOTICE.txt）"

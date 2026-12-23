@@ -266,3 +266,64 @@ fn long_match() {
         assert!(g.done);
     }
 }
+
+#[test]
+fn schema_1_3_layout_and_presentation() {
+    let expected = json!([{
+        "component": "layout",
+        "root": { "kind": "item", "content": { "component": "sandbox_panel" } }
+    }]);
+    for sc in [false, true] {
+        let mut g = game(sc);
+        g.serial = 0;
+        g.deal(&mut R(77));
+        for access in [
+            ViewerAccess::Player,
+            ViewerAccess::Spectator,
+            ViewerAccess::GameMaster,
+            ViewerAccess::AuthorizedReplay,
+        ] {
+            let v = view(&g, access);
+            assert_eq!(json!(v.ui_directives), expected);
+            if access != ViewerAccess::Player {
+                assert!(v.private_state.is_null() && v.allowed_actions.is_empty());
+            }
+        }
+        g.finish("测试终局");
+        let end_v = view(&g, ViewerAccess::Spectator);
+        assert_eq!(json!(end_v.ui_directives), expected);
+    }
+    let state = PluginState {
+        phase: game(false).phase(),
+        data: json!(game(false)),
+        identities: Default::default(),
+    };
+    let pres = Mahjong
+        .project_presentation(ProjectPresentationInput {
+            state,
+            viewer: ViewerContext {
+                viewer_id: "p1".into(),
+                access: ViewerAccess::Player,
+                role_id: None,
+                team_id: None,
+            },
+            step_events: vec![GameEvent {
+                seq: 9,
+                event_type: "mahjong".into(),
+                actor_id: Some("p1".into()),
+                visibility: VisibilityScope::Public,
+                payload: json!({
+                    "discard": 5,
+                    "slot": "river-0-0",
+                    "announcement": "",
+                    "draw_seat": "p2",
+                    "settle": false
+                }),
+                created_at_ms: 0,
+            }],
+        })
+        .unwrap()
+        .expect("应生成摸打演出");
+    assert_eq!(pres.batch_id, "9");
+    assert_eq!(pres.cues.len(), 2);
+}

@@ -90,7 +90,9 @@ async function run(browser) {
   const panel = page.frames()[1]
   const send = (data) => page.evaluate((msg) => frames[0].postMessage(msg, '*'), data)
   const sync = async (view = project(), read_only = false, motion = null) => {
-    assert.deepEqual(view.ui_directives, [{ component: 'sandbox_panel' }])
+    assert.deepEqual(view.ui_directives, [
+      { component: 'layout', root: { kind: 'item', content: { component: 'sandbox_panel' } } },
+    ])
     await send({ type: 'view_sync', view, read_only, speed: 1, presentation: motion })
     await panel.waitForSelector('#center')
     await panel.evaluate(async () => {

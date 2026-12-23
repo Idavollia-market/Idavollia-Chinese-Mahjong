@@ -37,7 +37,7 @@ Copy-Item target/wasm32-unknown-unknown/release/atp_chinese_mahjong.wasm plugin.
 atp validate .
 atp sim . --players 4 --games 10 --seed 1 --max-turns 350
 atp pack . -o dist
-atp validate dist/chinese_mahjong-0.1.0.atp
+atp validate dist/chinese_mahjong-0.2.0.atp
 ```
 
 面板测试入口为 `node src/panel-test.cjs`，需安装 Playwright 和 Chromium。原生房间测试位于 `src/native-test`，依赖本地 AI Tabletop Engine 源码，具体路径见该目录的 Cargo.toml。

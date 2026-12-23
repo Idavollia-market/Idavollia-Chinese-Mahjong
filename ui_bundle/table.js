@@ -73,7 +73,8 @@
     alertTimer,
     ordered = [],
     previousRound,
-    pendingDraw = null
+    pendingDraw = null,
+    layoutHeightMode = 'auto'
   const reducedMotion = () => opt.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches
   function clearPendingDraw() {
     if (!pendingDraw) return
@@ -123,8 +124,19 @@
   const exchangeName = () => swapping.map(i => ordered[i]).sort((a,b) => a-b).map(name).join(' ')
   function resize() {
     const width = innerWidth
-    post({ type: 'resize', height: Math.round((width * 9) / 16) })
-    stage.style.setProperty('--scale', Math.min(width / 1920, innerHeight / 1080))
+    const naturalHeight = Math.max(1, Math.round((width * 9) / 16))
+    if (layoutHeightMode === 'auto' && width > 0) {
+      post({ type: 'resize', height: naturalHeight })
+    }
+    const height =
+      layoutHeightMode === 'allocated'
+        ? innerHeight
+        : innerHeight > 0
+          ? innerHeight
+          : naturalHeight
+    if (width > 0 && height > 0) {
+      stage.style.setProperty('--scale', Math.min(width / 1920, height / 1080))
+    }
     stage.classList.toggle('small', width < 950)
   }
   function toast(text) {
@@ -673,6 +685,15 @@
   window.addEventListener('message', (e) => {
     if (e.source !== parent || !e.data) return
     const msg = e.data
+    if (msg.type === 'layout_mode') {
+      const nextMode = msg.height === 'allocated' ? 'allocated' : 'auto'
+      if (layoutHeightMode !== nextMode) {
+        layoutHeightMode = nextMode
+        document.documentElement.classList.toggle('allocated', nextMode === 'allocated')
+        resize()
+      }
+      return
+    }
     if (msg.type === 'view_sync') sync(msg)
   })
   post({ type: 'ready' })
