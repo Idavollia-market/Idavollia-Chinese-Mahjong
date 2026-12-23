@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="44">
+  <linearGradient id="glow" x2="0" y2="1">
+    <stop stop-color="#fff9dc"/>
+    <stop offset="1" stop-color="#f9d38c"/>
+  </linearGradient>
+  <rect width="100%" height="100%" fill="url(#glow)"/>
+</svg>

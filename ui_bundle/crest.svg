@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116">
+<defs>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#c88c39"/><stop offset=".42" stop-color="#ffedab"/><stop offset="1" stop-color="#d29849"/></linearGradient>
+  <g id="leaf">
+    <path d="M57 105Q13 85 17 45" fill="none" stroke="#dbad63" stroke-width="3"/>
+    <path d="M19 67Q2 59 8 36Q18 50 19 67M24 79Q8 74 5 59Q19 63 24 79M32 90Q12 90 11 76Q26 79 32 90M45 99Q27 107 20 92Q34 91 45 99M18 50Q12 33 27 21Q28 32 18 50M21 70Q19 51 28 48Q34 59 21 70M29 83Q24 69 34 64Q38 74 29 83M42 94Q31 83 42 75Q50 87 42 94"/>
+  </g>
+</defs>
+<g fill="url(#gold)"><use href="#leaf"/><use href="#leaf" transform="translate(100 0) scale(-1 1)"/>
+<path d="M41 26A24 24 0 1 0 72 50A21 21 0 0 1 41 26M57 19L60 31L70 34L60 37L57 48L54 37L44 34L54 31ZM43 11L46 16L43 21L40 16Z"/>
+</g></svg>

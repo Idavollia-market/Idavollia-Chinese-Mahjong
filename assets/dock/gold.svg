@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="44">
+  <linearGradient id="gold" x2="0" y2="1">
+    <stop stop-color="#fff2c3"/>
+    <stop offset=".42" stop-color="#f5d38d"/>
+    <stop offset="1" stop-color="#dba858"/>
+  </linearGradient>
+  <rect width="100%" height="100%" fill="url(#gold)"/>
+</svg>

@@ -1,0 +1,21 @@
+[workspace]
+[package]
+name = "chinese-native-smoke"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "room"
+path = "room.rs"
+
+[dependencies]
+engine-core = {path="../../../../AI-Tabletop-Engine/crates/engine-core"}
+plugin-runtime = {path="../../../../AI-Tabletop-Engine/crates/plugin-runtime"}
+protocol = {path="../../../../AI-Tabletop-Engine/crates/protocol"}
+tokio = {version="1", features=["rt","macros"]}
+serde_json = "1"
+
+[profile.dev]
+debug = 0
+opt-level = 1

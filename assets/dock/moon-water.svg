@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="64" viewBox="0 0 384 64">
+  <defs>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#164749"/>
+      <stop offset=".48" stop-color="#0b2934"/>
+      <stop offset="1" stop-color="#091929"/>
+    </linearGradient>
+    <pattern id="ripple" width="40" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 20A20 20 0 0 1 40 20M5 20A15 15 0 0 1 35 20M10 20A10 10 0 0 1 30 20M15 20A5 5 0 0 1 25 20" fill="none" stroke="#83debe" stroke-opacity=".09"/>
+    </pattern>
+  </defs>
+  <path fill="url(#ink)" d="M0 0h384v64H0z"/>
+  <path fill="url(#ripple)" d="M0 0h384v64H0z"/>
+  <path d="M0 1h384M0 63h384" stroke="#edc783" stroke-opacity=".7"/>
+</svg>

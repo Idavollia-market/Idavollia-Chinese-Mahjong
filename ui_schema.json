@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.2",
+  "phase_labels": {
+    "exchange": "换三张",
+    "missing": "定缺",
+    "play": "摸牌与出牌",
+    "claim": "吃碰杠胡",
+    "settle": "本局结算",
+    "finished": "终局"
+  },
+  "components": [
+    {
+      "component": "sandbox_panel"
+    }
+  ],
+  "action_dock": {
+    "surface": {
+      "background": "moon-water",
+      "background_color": "#091D2B",
+      "glass": false,
+      "radius": 28
+    },
+    "font": {
+      "family": "serif",
+      "size": 16,
+      "weight": 600,
+      "color": "#FFE6AE",
+      "shadow": "dark"
+    },
+    "button": {
+      "background_color": "#14484A",
+      "hover_background": "jade-light",
+      "pressed_background": "moon-water",
+      "layout": "icon_left",
+      "icon_size": 23,
+      "radius": 22
+    },
+    "actions": {
+      "discard": {
+        "icon": "moon"
+      },
+      "tsumo": {
+        "icon": "moon",
+        "background_color": "#862F26"
+      },
+      "ron": {
+        "icon": "moon",
+        "background_color": "#862F26"
+      },
+      "next": {
+        "icon": "moon"
+      },
+      "pass": {
+        "background_color": "#203446"
+      }
+    },
+    "confirm": {
+      "background_color": "#F1CA82",
+      "background": "gold",
+      "hover_background": "gold-light",
+      "pressed_background": "gold",
+      "radius": 22
+    },
+    "cancel": {
+      "background_color": "#122A39",
+      "hover_background": "jade-light",
+      "radius": 22
+    }
+  },
+  "rules_guide": {
+    "title": "中国麻将 · 竹影茶楼",
+    "sections": [
+      {
+        "heading": "上桌与操作",
+        "paragraphs": [
+          "四人起分为零，首席坐庄，每局轮庄。每人先得 13 张，庄家先摸后打。点手牌选中，改点可替换，右键可过，所有行动都在底部浮条确认。右端隔开的是新牌，金边牌打出后可听，听牌提示只看牌型，不保证还有余张。牌河中标「取」的牌已被取走。左上角可查本局流水。",
+          "单局或 4、8、16 局累计，允许负分，最高分并列获胜。联机须安装同版插件。"
+        ]
+      },
+      {
+        "heading": "大众麻将 · 136 张",
+        "paragraphs": [
+          "万筒条各 36 张，东南西北中发白各 4 张。可吃上家，碰杠不限来源，平胡即可胡牌。胡优先于碰和明杠，最后才询问吃。默认一炮多响，关闭后按下家起顺序只取首位选择胡的玩家。有人胡即结算。"
+        ]
+      },
+      {
+        "heading": "四川血战到底 · 108 张",
+        "paragraphs": [
+          "只用万筒条。依次暗选同花色三张，全部选好后随机统一交给下家、对家或上家。收到牌后暗选缺门，全部选好后公开。手里还有缺门牌时必须先打完，不能碰、杠、胡，不能再碰杠胡缺门牌。全程不能吃。",
+          "胡牌者退场，后续不再收付。单家胡后由胡家下一位在场玩家摸，一炮多响后由出牌者下一位在场玩家摸。三家胡牌或牌墙摸尽结束。流局保留已得胡分和杠分，不查罚。"
+        ]
+      },
+      {
+        "heading": "胡牌与番数",
+        "paragraphs": [
+          "四组顺子或刻杠加一对将，或门清七对（四张相同可作两对），大众场还可十三幺。平胡 0 番 1 分，每加一番翻倍。碰碰胡、混一色各 1 番，七对、清一色各 2 番，字一色 4 番，十三幺 5 番。杠上开花、抢杠胡各加 1 番。牌型可叠加，按房间上限封顶。",
+          "点炮者向每位胡家付对应分数。自摸时其余在场玩家各付一份。例：清一色碰碰胡共 3 番，每份 8 分，四家在场时自摸共得 24 分。"
+        ]
+      },
+      {
+        "heading": "开杠和牌尾",
+        "paragraphs": [
+          "明杠由出牌者付 2 分，暗杠由其余在场玩家各付 2 分，加杠各付 1 分。仅加杠可抢，抢中则原碰保留，不算杠分。杠成从牌尾补一张。牌墙空时只可胡或过，流局不退杠分。牌图来自 lietxia / mahjong_graphic。"
+        ]
+      }
+    ]
+  },
+  "assets": {
+    "cover": "assets/cover.png",
+    "avatar": "assets/7z.webp",
+    "images": {
+      "moon": "assets/dock/moon.svg",
+      "moon-water": "assets/dock/moon-water.svg",
+      "jade-light": "assets/dock/jade-light.svg",
+      "gold": "assets/dock/gold.svg",
+      "gold-light": "assets/dock/gold-light.svg",
+      "t0": "assets/1m.webp",
+      "t1": "assets/2m.webp",
+      "t2": "assets/3m.webp",
+      "t3": "assets/4m.webp",
+      "t4": "assets/5m.webp",
+      "t5": "assets/6m.webp",
+      "t6": "assets/7m.webp",
+      "t7": "assets/8m.webp",
+      "t8": "assets/9m.webp",
+      "t9": "assets/1p.webp",
+      "t10": "assets/2p.webp",
+      "t11": "assets/3p.webp",
+      "t12": "assets/4p.webp",
+      "t13": "assets/5p.webp",
+      "t14": "assets/6p.webp",
+      "t15": "assets/7p.webp",
+      "t16": "assets/8p.webp",
+      "t17": "assets/9p.webp",
+      "t18": "assets/1s.webp",
+      "t19": "assets/2s.webp",
+      "t20": "assets/3s.webp",
+      "t21": "assets/4s.webp",
+      "t22": "assets/5s.webp",
+      "t23": "assets/6s.webp",
+      "t24": "assets/7s.webp",
+      "t25": "assets/8s.webp",
+      "t26": "assets/9s.webp",
+      "t27": "assets/1z.webp",
+      "t28": "assets/2z.webp",
+      "t29": "assets/3z.webp",
+      "t30": "assets/4z.webp",
+      "t31": "assets/5z.webp",
+      "t32": "assets/6z.webp",
+      "t33": "assets/7z.webp",
+      "back": "assets/back.webp"
+    }
+  }
+}

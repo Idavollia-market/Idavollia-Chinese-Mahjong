@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "properties": {
+    "mode": {
+      "title": "麻将玩法",
+      "type": "string",
+      "default": "classic",
+      "oneOf": [
+        {
+          "const": "classic",
+          "title": "大众麻将 · 136 张，平胡起胡"
+        },
+        {
+          "const": "sichuan",
+          "title": "四川血战到底 · 108 张，换三张定缺"
+        }
+      ]
+    },
+    "length": {
+      "title": "对局局数",
+      "type": "string",
+      "default": "single",
+      "oneOf": [
+        {
+          "const": "single",
+          "title": "单局"
+        },
+        {
+          "const": "four",
+          "title": "四局"
+        },
+        {
+          "const": "eight",
+          "title": "八局"
+        },
+        {
+          "const": "sixteen",
+          "title": "十六局"
+        }
+      ]
+    },
+    "cap": {
+      "title": "胡牌封顶（杠分另算）",
+      "type": "string",
+      "default": "three",
+      "oneOf": [
+        {
+          "const": "three",
+          "title": "3 番 · 8 分"
+        },
+        {
+          "const": "four",
+          "title": "4 番 · 16 分"
+        },
+        {
+          "const": "six",
+          "title": "6 番 · 64 分"
+        }
+      ]
+    },
+    "multi_ron": {
+      "type": "boolean",
+      "title": "允许一炮多响",
+      "description": "关闭后按下家起的顺序，只结算第一位选择胡牌的玩家。",
+      "default": true
+    }
+  },
+  "additionalProperties": false,
+  "default": {
+    "mode": "classic",
+    "length": "single",
+    "cap": "three",
+    "multi_ron": true
+  }
+}

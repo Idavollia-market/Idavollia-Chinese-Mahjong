@@ -1,0 +1,30 @@
+schema_version: "1.2"
+plugin_id: "chinese_mahjong"
+name: "中国麻将"
+version: "0.1.0"
+engine_api_version: "^2.0"
+author: ATP · 牌图 lietxia
+license: "MIT / M+（详见 NOTICE.txt）"
+description: 竹影茶楼 · 四人双玩法。大众麻将可吃碰杠、平胡起胡，四川血战到底可换三张、定缺、胡后续战。支持一炮多响、听牌提示和逐笔结算。
+tags: [麻将, 大众麻将, 四川血战到底, 四人]
+category: card_board
+kind: wasm
+wasm_entry: plugin.wasm
+sandbox_limits: {max_memory_mb: 16, max_fuel_per_call: 10000000}
+players: {min: 4, max: 4}
+modes:
+  supports_local_solo: true
+  supports_remote_multiplayer: true
+  supports_all_ai_sim: true
+  requires_ai_gm: false
+capabilities:
+  floor_modes: [sequential]
+  channels: [public, private]
+  guest_install_required: true
+permissions:
+  network_access: false
+  filesystem_scope: plugin_assets_ro
+ui:
+  sandbox_bundle:
+    entry: ui_bundle/index.html
+integrity: {}
