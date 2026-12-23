@@ -89,10 +89,31 @@ async function run(browser) {
   await page.goto(root)
   const panel = page.frames()[1]
   const send = (data) => page.evaluate((msg) => frames[0].postMessage(msg, '*'), data)
+  const expectedLayout = [
+    {
+      component: 'layout',
+      root: {
+        kind: 'column',
+        gap: 'md',
+        children: [
+          { kind: 'item', height: { vh: 90 }, content: { component: 'sandbox_panel' } },
+          {
+            kind: 'row',
+            key: 'off_table',
+            gap: 'md',
+            collapse: 'wrap',
+            children: [
+              { kind: 'item', width: { fr: 1 }, min_width: 300, content: { component: 'sandbox_panel', panel_id: 'ledger' } },
+              { kind: 'item', width: { fr: 1 }, min_width: 300, content: { component: 'sandbox_panel', panel_id: 'standings' } },
+              { kind: 'item', width: { fr: 1 }, min_width: 300, content: { component: 'sandbox_panel', panel_id: 'rules' } },
+            ],
+          },
+        ],
+      },
+    },
+  ]
   const sync = async (view = project(), read_only = false, motion = null) => {
-    assert.deepEqual(view.ui_directives, [
-      { component: 'layout', root: { kind: 'item', height: 'auto', content: { component: 'sandbox_panel' } } },
-    ])
+    assert.deepEqual(view.ui_directives, expectedLayout)
     await send({ type: 'view_sync', view, read_only, speed: 1, presentation: motion })
     await panel.waitForSelector('#center')
     await panel.evaluate(async () => {
@@ -121,11 +142,12 @@ async function run(browser) {
   const edits = () => page.evaluate(() => calls.filter((c) => c.type === 'action_update'))
   await page.waitForFunction(() => calls.find((c) => c.type === 'ready'))
   await send({ type: 'layout_mode', height: 'auto' })
-  // 竖屏时按牌桌宽度上报自然高度，不能让面板上下留出整屏空白。
+  // 竖屏自动高度按竖屏比例上报，宽屏按 16:9 上报。
   await page.setViewportSize({ width: 320, height: 720 })
-  await page.waitForFunction(() => calls.findLast((c) => c.type === 'resize')?.height === 180)
+  await page.waitForFunction(() => calls.findLast((c) => c.type === 'resize')?.height === Math.round(320 * 1.48))
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.waitForFunction(() => calls.findLast((c) => c.type === 'resize')?.height === 720)
+  await send({ type: 'layout_mode', height: 'allocated' })
   if (process.env.NATIVE_VIEW) {
     const filename = process.env.NATIVE_VIEW
     const opening = JSON.parse(fs.readFileSync(filename))
@@ -258,10 +280,114 @@ async function run(browser) {
   await panel.waitForSelector('[data-hand]')
   assert.equal(await panel.locator('[data-hand]:not([aria-disabled])').count(),0)
   await page.setViewportSize({width:1280,height:720})
+  const checkCornersClear = async (width, height) => {
+    const cornerW = Math.min(130, width * 0.24)
+    const cornerH = Math.min(54, height * 0.085)
+    const hits = await panel
+      .locator('.rack,.river,.switches,.tool-dock,.seat,#operations')
+      .evaluateAll(
+        (items, { width, cornerW, cornerH }) => {
+          const overlaps = (r, x0, y0, x1, y1) => r.width > 0 && r.height > 0 && r.left < x1 && r.right > x0 && r.top < y1 && r.bottom > y0
+          return items
+            .map((el) => ({ cls: el.id || el.className, r: el.getBoundingClientRect().toJSON() }))
+            .filter(
+              ({ r }) =>
+                overlaps(r, 0, 0, cornerW, cornerH) || overlaps(r, width - cornerW, 0, width, cornerH),
+            )
+        },
+        { width, cornerW, cornerH },
+      )
+    assert.deepEqual(hits, [], `左右上角出现遮挡 (${width}x${height}): ${JSON.stringify(hits)}`)
+  }
+  for (const [label, width, height, expectedMode] of [
+    ['ultrawide-1800', 1800, 820, 'desktop'],
+    ['desktop-1440', 1440, 810, 'desktop'],
+    ['laptop-1280', 1280, 648, 'desktop'],
+    ['phone-land-844', 844, 351, 'compact'],
+    ['tablet-768', 768, 920, 'tablet'],
+    ['phone-port-390', 390, 760, 'portrait'],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await sync(save)
+    await page.waitForTimeout(100)
+    assert.equal(await panel.locator('#stage').getAttribute('data-layout'), expectedMode, label)
+    await shot('table-' + label)
+    await checkStanding(3)
+    await checkCornersClear(width, height)
+    const boxes = await panel
+      .locator('.rack,.river,.switches,.tool-dock')
+      .evaluateAll((items) =>
+        items
+          .map((el) => el.getBoundingClientRect().toJSON())
+          .filter((r) => r.width > 0 && r.height > 0),
+      )
+    assert.ok(
+      boxes.every((r) => r.left >= -2 && r.right <= width + 2 && r.top >= -2 && r.bottom <= height + 2),
+      `${label}: ${JSON.stringify(boxes)}`,
+    )
+  }
+  await page.setViewportSize({width:1280,height:720})
   await finish('sichuan-result')
+  const finishedView = project()
   await sync(save,true)
+
+  // 独立验证 ledger / standings / rules 三个自定义沙盒面板的并发握手、resize 上报与宽窄屏自动折行。
+  const panelsPage = await browser.newPage({ viewport: { width: 1280, height: 640 } })
+  panelsPage.on('pageerror', (e) => errors.push(String(e)))
+  panelsPage.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  const panelIds = ['ledger', 'standings', 'rules']
+  await panelsPage.route('**/*', async (route) => {
+    const url = route.request().url()
+    if (url === root)
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><style>html,body{margin:0;padding:12px;background:#061717;box-sizing:border-box}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}iframe{border:none;width:100%;height:320px;display:block}</style>
+        <script>
+          window.readyCount=0; window.resized={};
+          window.onmessage=e=>{
+            if(e.origin!=='null') return;
+            const ifr=[...document.querySelectorAll('iframe')].find(f=>f.contentWindow===e.source);
+            if(!ifr) return;
+            if(e.data?.type==='ready') window.readyCount++;
+            if(e.data?.type==='resize'){ ifr.style.height=e.data.height+'px'; window.resized[ifr.dataset.id]=e.data.height; }
+          };
+        </script>
+        <div class="row">${panelIds.map((id) => `<iframe data-id="${id}" sandbox="allow-scripts" src="${bundle}${id}.html"></iframe>`).join('')}</div>`,
+      })
+    const file = url.slice(bundle.length)
+    if (!url.startsWith(bundle) || !file.match(/^[\w./-]+$/) || file.includes('..')) return route.abort()
+    const csp = `sandbox allow-scripts;default-src 'none';script-src ${bundle};style-src ${bundle} 'unsafe-inline';img-src ${bundle} data:;base-uri 'none';form-action 'none'`
+    return route.fulfill({
+      path: path.join(process.env.ATP_ROOT || '.', 'ui_bundle', file),
+      headers: { 'content-security-policy': csp, 'x-content-type-options': 'nosniff' },
+    })
+  })
+  await panelsPage.goto(root)
+  await panelsPage.waitForFunction(() => window.readyCount === 3)
+  await panelsPage.evaluate((v) => {
+    for (const f of document.querySelectorAll('iframe')) {
+      f.contentWindow.postMessage({ type: 'layout_mode', height: 'auto' }, '*')
+      f.contentWindow.postMessage({ type: 'view_sync', view: v, read_only: false, speed: 1, presentation: null }, '*')
+    }
+  }, finishedView)
+  await panelsPage.waitForFunction(() => Object.keys(window.resized).length === 3 && Object.values(window.resized).every((h) => h > 100))
+  const [ledgerF, standingsF, rulesF] = panelsPage.frames().slice(1)
+  await ledgerF.waitForSelector('.card')
+  await standingsF.waitForSelector('.rank-item')
+  await rulesF.waitForSelector('.fan-chip')
+  assert.equal(await ledgerF.locator('.ledger-row').count(), finishedView.public_state.ledger.length)
+  assert.ok((await rulesF.locator('.fan-chip').count()) >= 5)
+  await panelsPage.waitForTimeout(120)
+  await panelsPage.screenshot({ path: qa + '/panels-desktop.png', fullPage: true })
+  await panelsPage.setViewportSize({ width: 390, height: 1100 })
+  await panelsPage.waitForTimeout(180)
+  await panelsPage.screenshot({ path: qa + '/panels-mobile.png', fullPage: true })
+  await panelsPage.close()
+
   assert.deepEqual(errors,[])
-  console.log('牌桌操作、结算、观战与只读跳转通过')
+  console.log('牌桌多尺寸、左右上角净空、结算、观战、只读跳转及三独立面板通过')
 }
 chromium.launch({headless:true, executablePath:process.env.CHROMIUM})
 .then(async browser=>{try{await run(browser)}finally{await browser.close()}})

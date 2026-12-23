@@ -22,12 +22,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let files = plugin.sandbox_files()?;
     for path in [
         "index.html",
+        "ledger.html",
+        "standings.html",
+        "rules.html",
+        "panel.css",
+        "panel.js",
         "actions.js",
         "draft.js",
         "table.css",
         "motion.js",
         "table.js",
-        "grove.png",
+        "mat.webp",
+        "room.webp",
         "crest.svg",
     ] {
         assert!(files.contains_key(&format!("ui_bundle/{path}")));
@@ -108,7 +114,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let v = latest.expect("缺少新投影");
             assert_eq!(
                 serde_json::to_value(&v.ui_directives)?,
-                serde_json::json!([{"component":"layout","root":{"kind":"item","height":"auto","content":{"component":"sandbox_panel"}}}])
+                serde_json::json!([{
+                    "component": "layout",
+                    "root": {
+                        "kind": "column",
+                        "gap": "md",
+                        "children": [
+                            {"kind": "item", "height": {"vh": 90}, "content": {"component": "sandbox_panel"}},
+                            {
+                                "kind": "row",
+                                "key": "off_table",
+                                "gap": "md",
+                                "collapse": "wrap",
+                                "children": [
+                                    {"kind": "item", "width": {"fr": 1}, "min_width": 300, "content": {"component": "sandbox_panel", "panel_id": "ledger"}},
+                                    {"kind": "item", "width": {"fr": 1}, "min_width": 300, "content": {"component": "sandbox_panel", "panel_id": "standings"}},
+                                    {"kind": "item", "width": {"fr": 1}, "min_width": 300, "content": {"component": "sandbox_panel", "panel_id": "rules"}}
+                                ]
+                            }
+                        ]
+                    }
+                }])
             );
             if steps == 0 && *id == "p0" {
                 opening = Some(v.clone());
@@ -175,7 +201,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         for view in [&god, &seat] {
             assert_eq!(
                 serde_json::to_value(&view.ui_directives)?,
-                serde_json::json!([{"component":"layout","root":{"kind":"item","height":"auto","content":{"component":"sandbox_panel"}}}])
+                serde_json::json!([{
+                    "component": "layout",
+                    "root": {
+                        "kind": "column",
+                        "gap": "md",
+                        "children": [
+                            {"kind": "item", "height": {"vh": 90}, "content": {"component": "sandbox_panel"}},
+                            {
+                                "kind": "row",
+                                "key": "off_table",
+                                "gap": "md",
+                                "collapse": "wrap",
+                                "children": [
+                                    {"kind": "item", "width": {"fr": 1}, "min_width": 300, "content": {"component": "sandbox_panel", "panel_id": "ledger"}},
+                                    {"kind": "item", "width": {"fr": 1}, "min_width": 300, "content": {"component": "sandbox_panel", "panel_id": "standings"}},
+                                    {"kind": "item", "width": {"fr": 1}, "min_width": 300, "content": {"component": "sandbox_panel", "panel_id": "rules"}}
+                                ]
+                            }
+                        ]
+                    }
+                }])
             );
         }
         assert_eq!(god.public_state, seat.public_state);

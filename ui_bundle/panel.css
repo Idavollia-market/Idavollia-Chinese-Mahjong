@@ -1,0 +1,324 @@
+/* 中国麻将 · 竹影茶楼独立沙盒面板公共样式（ledger / standings / rules 共用） */
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --bg-card: linear-gradient(155deg, rgba(16, 56, 52, 0.95), rgba(6, 22, 26, 0.97));
+  --bg-deep: rgba(4, 16, 20, 0.8);
+  --border-gold: rgba(218, 185, 124, 0.64);
+  --border-soft: rgba(152, 218, 200, 0.24);
+  --gold: #f9db98;
+  --aqua: #96fff2;
+  --text: #f7f1e1;
+  --muted: #b5d5cd;
+  --danger: #ff9184;
+  --serif: 'STKaiti', 'KaiTi', 'SimSun', serif;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font: 14px/1.5 'Microsoft YaHei UI', system-ui, sans-serif;
+  user-select: none;
+}
+#panel-root {
+  padding: 2px 2px 6px;
+}
+.empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  background: var(--bg-card);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border-gold);
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow:
+    inset 0 0 0 3px rgba(6, 16, 22, 0.58),
+    0 6px 18px rgba(0, 12, 16, 0.38);
+  min-width: 0;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(218, 185, 124, 0.28);
+}
+.card-head h2 {
+  margin: 0;
+  font: 700 17px/1.2 var(--serif);
+  color: var(--gold);
+  letter-spacing: 1.5px;
+}
+.card-head span {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.mode-badge {
+  font: 700 16px/1.2 var(--serif);
+  color: var(--gold);
+  letter-spacing: 1.2px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #dff6f1;
+  background: rgba(14, 58, 56, 0.85);
+  border: 1px solid var(--border-soft);
+}
+.pill strong {
+  color: var(--aqua);
+  font-family: Consolas, monospace;
+}
+.note {
+  font-size: 12.5px;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-soft);
+}
+.tile {
+  width: 28px;
+  height: 38px;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #fff, #f4ecda 86%, #dfd4bc);
+  border: 1px solid #756b56;
+  box-shadow:
+    0 2px #c1b598,
+    0 3.5px #104449;
+}
+.tile i {
+  position: absolute;
+  inset: 2%;
+  overflow: hidden;
+  border-radius: 3px;
+  mix-blend-mode: multiply;
+}
+.tile img {
+  position: absolute;
+  left: -2.8%;
+  top: -11.6%;
+  width: 105.6%;
+  height: 113%;
+  filter: contrast(1.12);
+}
+/* 本席状态提示 */
+.private-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: rgba(16, 65, 62, 0.55);
+  border: 1px solid rgba(150, 255, 242, 0.35);
+  font-size: 13px;
+}
+.private-box strong {
+  color: var(--gold);
+}
+.wait-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* 本局流水 */
+.ledger-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ledger-empty {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 10px;
+  background: var(--bg-deep);
+  border: 1px dashed var(--border-soft);
+}
+.ledger-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-soft);
+}
+.ledger-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ledger-main strong {
+  font-size: 13px;
+  color: #fff3d2;
+}
+.ledger-main span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ledger-gain {
+  font: 700 15px/1 Consolas, monospace;
+  color: var(--aqua);
+}
+/* 实时顺位 */
+.ranks {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rank-item {
+  display: grid;
+  grid-template-columns: 22px 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-soft);
+}
+.rank-item.active {
+  border-color: rgba(150, 255, 242, 0.72);
+  box-shadow: 0 0 12px rgba(72, 232, 214, 0.18);
+}
+.rank-item.me {
+  background: linear-gradient(135deg, rgba(20, 72, 68, 0.78), rgba(8, 28, 34, 0.9));
+}
+.rank-no {
+  font: 700 14px/1 Consolas, monospace;
+  color: var(--gold);
+  text-align: center;
+}
+.wind-chip {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font: 700 15px/1 var(--serif);
+  color: #f4eedc;
+  background: linear-gradient(#3c5670, #19293e);
+  border: 1px solid rgba(218, 185, 124, 0.45);
+}
+.wind-chip.east {
+  background: linear-gradient(#d14435, #771522);
+}
+.player-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.player-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mini-tag {
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: rgba(173, 56, 44, 0.85);
+  color: #ffefcb;
+}
+.mini-tag.won {
+  background: rgba(20, 108, 86, 0.92);
+  color: #ffefc2;
+}
+.mini-tag.sub {
+  background: rgba(24, 78, 76, 0.82);
+  color: #c8ece6;
+}
+.score-col {
+  text-align: right;
+  font-family: Consolas, monospace;
+}
+.score-col strong {
+  display: block;
+  font-size: 15.5px;
+  color: var(--aqua);
+}
+.score-col em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+.score-col em.gain {
+  color: var(--gold);
+}
+.score-col em.loss {
+  color: var(--danger);
+}
+/* 规则与番型 */
+.fan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 6px;
+}
+.fan-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  background: var(--bg-deep);
+  border: 1px solid rgba(218, 185, 124, 0.45);
+}
+.fan-chip b {
+  color: var(--gold);
+  font-family: Consolas, monospace;
+}
+.tips {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+@media (max-width: 380px) {
+  .card {
+    padding: 12px;
+  }
+}

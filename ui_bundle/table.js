@@ -122,9 +122,17 @@
   })
   const playable = () => !readOnly && mine && !draft.busy
   const exchangeName = () => swapping.map(i => ordered[i]).sort((a,b) => a-b).map(name).join(' ')
+  function pickLayout(width, height) {
+    const ratio = width / Math.max(height, 1)
+    if (ratio < 0.82) return { mode: 'portrait', dw: 760, dh: 1260 }
+    if (ratio < 1.32) return { mode: 'tablet', dw: 1320, dh: 1120 }
+    if (height < 460 && width < 1100) return { mode: 'compact', dw: 1680, dh: 1000 }
+    return { mode: 'desktop', dw: 1920, dh: 1080 }
+  }
   function resize() {
     const width = innerWidth
-    const naturalHeight = Math.max(1, Math.round((width * 9) / 16))
+    const naturalHeight =
+      width < 540 ? Math.max(1, Math.round(width * 1.48)) : Math.max(1, Math.round((width * 9) / 16))
     if (layoutHeightMode === 'auto' && width > 0) {
       post({ type: 'resize', height: naturalHeight })
     }
@@ -135,7 +143,12 @@
           ? innerHeight
           : naturalHeight
     if (width > 0 && height > 0) {
-      stage.style.setProperty('--scale', Math.min(width / 1920, height / 1080))
+      const { mode, dw, dh } = pickLayout(width, height)
+      document.body.dataset.layout = mode
+      stage.dataset.layout = mode
+      stage.style.setProperty('--dw', `${dw}px`)
+      stage.style.setProperty('--dh', `${dh}px`)
+      stage.style.setProperty('--scale', Math.min(width / dw, height / dh))
     }
     stage.classList.toggle('small', width < 950)
   }
@@ -253,19 +266,13 @@
     }
     return `<div class="rack rack${d}" data-rack="${i}"><div class="concealed">${faces}</div>${sets(row, i)}</div>`
   }
-  function desk() {
-    return `<aside id="desk">
-      <strong>${mode()}</strong><span>第 ${pub.hand_no} / ${pub.options.length} 局　${pub.options.cap} 番封顶</span>
-      <button data-command="ledger">本局流水　${pub.ledger.length} 笔 ›</button></aside>`
-  }
   const toggle = (k) => `<button data-toggle="${k}" aria-pressed="${opt[k]}">${labels[k]}<i></i></button>`
   function controls() {
-    return `<nav>
-      ${!mine ? `<button data-command="rotate">${icon('eye')}观战 · ${pub.players[focus].wind}家</button>` : ''}
-      <button data-command="rules" title="房间规则" aria-label="房间规则">${icon('book')}</button>
+    return `<div class="tool-dock" role="toolbar" aria-label="牌桌工具">
+      ${!mine ? `<button data-command="rotate">${icon('eye')}<span>观战 · ${pub.players[focus].wind}家</span></button>` : ''}
       <button data-toggle="felt" title="切换桌布" aria-label="切换桌布">${icon('cloth')}</button>
-      <button data-command="settings" title="设置" aria-label="设置">${icon('settings')}</button></nav>
-      ${mine && !readOnly ? `<aside class="switches">${['sort', 'win', 'skip', 'draw'].map(toggle).join('')}</aside>` : ''}`
+      <button data-command="settings" title="牌桌设置" aria-label="牌桌设置">${icon('settings')}</button></div>
+      ${mine && !readOnly ? `<aside class="switches" aria-label="牌桌快捷开关">${['sort', 'win', 'skip', 'draw'].map(toggle).join('')}</aside>` : ''}`
   }
   function operationBar() {
     const bar = $('#operations')
@@ -436,9 +443,11 @@
           : '本局结算'
         : '房间规则'
     const content = dialog === 'ledger' ? ledger() : settings
-      ? `<div class="options">${['sound', 'felt', 'pause', 'reduced'].map(toggle).join('')}</div>
+      ? `${mine && !readOnly ? `<h3>打牌辅助</h3><div class="options">${['sort', 'win', 'skip', 'draw'].map(toggle).join('')}</div>` : ''}
+      <h3>画面与音效</h3>
+      <div class="options">${['sound', 'felt', 'pause', 'reduced'].map(toggle).join('')}</div>
       <button data-command="speed">演出速度 × ${opt.speed}</button>
-      <p>单击选牌，点其他牌可改选。右键选择过牌。所有行动（含预选）均在底部浮条确认或取消。关闭理牌时保留新牌的摸入顺序；开启拟真停顿时，无人吃碰杠的切换会加入短暂随机缓冲（点击可随时跳过）。</p>`
+      <p>单击选牌，点其他牌可改选。右键选择过牌。所有行动（含预选）均在底部浮条确认或取消。关闭理牌时保留新牌的摸入顺序；开启拟真停顿时，无人吃碰杠的切换会加入短暂随机缓冲（点击可随时跳过）。本局流水、顺位与完整番种规则可在下方信息面板查看。</p>`
       : result
         ? '<p>' + esc(pub.result) + '</p>' + ledger()
         : `<h3>${mode()} · ${pub.options.length} 局 · ${pub.options.cap} 番封顶</h3>
@@ -474,7 +483,7 @@
     table.inert = !!dialog
     table.innerHTML = `<div class="plane"><div class="inlay"></div><div id="counter">${scores}
       <div id="center"><strong>${view.phase === 'exchange' ? '换三张' : view.phase === 'missing' ? '定缺' : '第 ' + pub.hand_no + ' 局'}</strong><span>余 <b>${remaining}</b></span></div>
-      </div>${grid}</div>${players}${desk()}${controls()}<div id="operations"></div>`
+      </div>${grid}</div>${players}${controls()}<div id="operations"></div>`
     operationBar()
     showDialog()
   }

@@ -3,7 +3,7 @@ const Motion = (() => {
   const stage = document.querySelector('#stage'),
     effects = document.querySelector('#effects')
   const all = (s) => [...document.querySelectorAll(s)]
-  const scale = () => stage.getBoundingClientRect().width / 1920
+  const scale = () => stage.getBoundingClientRect().width / (stage.offsetWidth || 1920)
   const center = (node) => {
     const r = node.getBoundingClientRect()
     return [r.left + r.width / 2, r.top + r.height / 2]
