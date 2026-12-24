@@ -10,7 +10,6 @@
     win: false,
     skip: false,
     draw: false,
-    felt: false,
     sound: true,
     pause: true,
     reduced: false,
@@ -21,14 +20,12 @@
     win: '预选胡牌',
     skip: '预选过牌',
     draw: '预选摸打',
-    felt: '绿绒桌布',
     sound: '牌桌音效',
     pause: '拟真停顿',
     reduced: '减少动态效果',
   }
   const icons = {
     book: 'M12 6Q7 2 2 5V20Q7 17 12 21Q17 17 22 20V5Q17 2 12 6V21',
-    cloth: 'M2 8L12 3L22 8L12 13ZM2 12L12 17L22 12M2 16L12 21L22 16',
     settings:
       'M9 3L10 1H14L15 4L18 5L21 5L23 9L20 11V14L22 17L19 21L16 20L14 21L13 23H10L9 20L6 19L3 20L1 16L4 13V10L2 7L5 4L8 5ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',
     eye: 'M1 12Q12 -3 23 12Q12 27 1 12ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',
@@ -270,7 +267,7 @@
   function controls() {
     return `<div class="tool-dock" role="toolbar" aria-label="牌桌工具">
       ${!mine ? `<button data-command="rotate">${icon('eye')}<span>观战 · ${pub.players[focus].wind}家</span></button>` : ''}
-      <button data-toggle="felt" title="切换桌布" aria-label="切换桌布">${icon('cloth')}</button>
+      <button data-command="rules" title="游戏规则" aria-label="游戏规则" aria-haspopup="dialog">${icon('book')}</button>
       <button data-command="settings" title="牌桌设置" aria-label="牌桌设置">${icon('settings')}</button></div>
       ${mine && !readOnly ? `<aside class="switches" aria-label="牌桌快捷开关">${['sort', 'win', 'skip', 'draw'].map(toggle).join('')}</aside>` : ''}`
   }
@@ -424,6 +421,21 @@
       <b>+${e.unit * e.payers.length}</b></div>`).join('')
     return (entries || '<p>本局暂无收付</p>') + '<h3>累计分与本局增减</h3>' + rankCards()
   }
+  function rulesBody() {
+    const { sichuan, length, cap, multi_ron } = pub.options
+    const play = sichuan
+      ? `<p>只用万、筒、条共 108 张，不能吃牌。换三张时各选三张同花色的牌，${directionLabel() ? '本局统一换给' + directionLabel() : '所有人选好后随机决定统一的换牌方向'}。</p>
+        <p>换牌后选一门定缺。手里还有缺门牌时，必须先打完，不能碰、杠、胡。胡牌后退场，不再收付。三家胡牌或牌墙摸尽时结束，流局保留胡分和杠分。</p>`
+      : `<p>共 136 张，含万、筒、条和风牌、箭牌。只能吃上家的牌，可以碰或杠任意一家的牌。胡牌优先，其次是碰或明杠，最后是吃。有人胡牌即结算。</p>`
+    return `<h3>${mode()} · ${length} 局 · ${cap} 番封顶</h3>
+      ${play}
+      <p>${multi_ron ? '允许一炮多响，点炮者向每位胡家付分。' : '一炮只能一响，从下家起按顺序只结算第一位选择胡牌的玩家。'}自摸时，其余在场玩家各付一份。</p>
+      <h3>胡牌与番数</h3>
+      <p>凑齐四组顺子、刻子或杠，加一对将即可胡牌。也可胡门清七对，四张相同的牌可作两对。${sichuan ? '' : '大众麻将还可胡十三幺。'}</p>
+      <p>平胡 1 分，每加一番翻倍。碰碰胡、杠上开花、抢杠胡各 1 番，清一色、七对各 2 番。${sichuan ? '' : '混一色 1 番，字一色 4 番，十三幺 5 番。'}番数可叠加，每份最高 ${2 ** cap} 分，杠分另算。</p>
+      <h3>开杠与结算</h3>
+      <p>明杠由出牌者付 2 分。暗杠由其余在场玩家各付 2 分，加杠各付 1 分。仅加杠可抢，抢杠成功不算杠分。每局轮庄，累计分最高者获胜，同分并列。</p>`
+  }
   function showDialog() {
     if (!dialog) {
       overlay.replaceChildren()
@@ -441,24 +453,23 @@
         ? view.phase === 'finished'
           ? '最终顺位'
           : '本局结算'
-        : '房间规则'
+        : '游戏规则'
     const content = dialog === 'ledger' ? ledger() : settings
       ? `${mine && !readOnly ? `<h3>打牌辅助</h3><div class="options">${['sort', 'win', 'skip', 'draw'].map(toggle).join('')}</div>` : ''}
       <h3>画面与音效</h3>
-      <div class="options">${['sound', 'felt', 'pause', 'reduced'].map(toggle).join('')}</div>
+      <div class="options">${['sound', 'pause', 'reduced'].map(toggle).join('')}</div>
       <button data-command="speed">演出速度 × ${opt.speed}</button>
-      <p>单击选牌，点其他牌可改选。右键选择过牌。所有行动（含预选）均在底部浮条确认或取消。关闭理牌时保留新牌的摸入顺序；开启拟真停顿时，无人吃碰杠的切换会加入短暂随机缓冲（点击可随时跳过）。本局流水、顺位与完整番种规则可在下方信息面板查看。</p>`
+      <p>单击选牌，点其他牌可改选。右键选择过牌。所有行动（含预选）均在底部浮条确认或取消。关闭理牌时保留新牌的摸入顺序；开启拟真停顿时，无人吃碰杠的切换会加入短暂随机缓冲（点击可随时跳过）。</p>`
       : result
         ? '<p>' + esc(pub.result) + '</p>' + ledger()
-        : `<h3>${mode()} · ${pub.options.length} 局 · ${pub.options.cap} 番封顶</h3>
-        <p>${pub.options.sichuan ? '108 张，不能吃。三张同花色统一换给' + (directionLabel() || '随机一家') + '，定缺后必须先打完缺门牌。胡后退场，三家胡或无牌结束。流局保留杠分，不查罚。' : '136 张，含风箭。只吃上家，胡优先于碰杠和吃。有人胡即结算。'}
-        ${pub.options.multi_ron ? '允许一炮多响。' : '只胡最近一家。'}</p>
-        <p>平胡 1 分，每番翻倍。碰碰胡、杠上开花、抢杠胡各 1 番，清一色、七对各 2 番。${pub.options.sichuan ? '' : '混一色 1 番，字一色 4 番，十三幺 5 番。'}点炮独付，自摸其余在场者各付一份。</p>
-        <p>暗杠每家付 2 分，加杠每家付 1 分，明杠出牌者付 2 分。加杠可抢。每局轮庄，累计分最高者胜。</p>`
+        : rulesBody()
+    // 换牌方向公布后刷新规则，同时保留阅读位置。
+    const scrollTop = dialog === 'rules' && overlay.querySelector('.scroll')?.scrollTop
     overlay.innerHTML = `<div class="veil"><section class="dialog" role="dialog" aria-label="${title}">
       <header>${title}<button aria-label="关闭" data-command="cancel">${icon('close')}</button></header>
       <div class="scroll">${content}</div>
       ${result && actions.has('next') ? '<button class="next" data-act="next">下一局</button>' : ''}</section></div>`
+    if (scrollTop) overlay.querySelector('.scroll').scrollTop = scrollTop
   }
   function render() {
     let grid = '',
@@ -478,7 +489,6 @@
       grid += river(row, i, d)
       players += seatTag(row, i, d, active) + rack(row, i, d)
     })
-    document.body.classList.toggle('felt', opt.felt)
     document.body.classList.toggle('still', opt.reduced)
     table.inert = !!dialog
     table.innerHTML = `<div class="plane"><div class="inlay"></div><div id="counter">${scores}

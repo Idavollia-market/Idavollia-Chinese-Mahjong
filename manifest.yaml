@@ -27,11 +27,4 @@ permissions:
 ui:
   sandbox_bundle:
     entry: ui_bundle/index.html
-    panels:
-      ledger:
-        entry: ui_bundle/ledger.html
-      standings:
-        entry: ui_bundle/standings.html
-      rules:
-        entry: ui_bundle/rules.html
 integrity: {}

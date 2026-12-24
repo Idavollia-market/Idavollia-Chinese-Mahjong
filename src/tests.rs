@@ -272,22 +272,9 @@ fn schema_1_3_layout_and_presentation() {
     let expected = json!([{
         "component": "layout",
         "root": {
-            "kind": "column",
-            "gap": "md",
-            "children": [
-                { "kind": "item", "height": { "vh": 90 }, "content": { "component": "sandbox_panel" } },
-                {
-                    "kind": "row",
-                    "key": "off_table",
-                    "gap": "md",
-                    "collapse": "wrap",
-                    "children": [
-                        { "kind": "item", "width": { "fr": 1 }, "min_width": 300, "content": { "component": "sandbox_panel", "panel_id": "ledger" } },
-                        { "kind": "item", "width": { "fr": 1 }, "min_width": 300, "content": { "component": "sandbox_panel", "panel_id": "standings" } },
-                        { "kind": "item", "width": { "fr": 1 }, "min_width": 300, "content": { "component": "sandbox_panel", "panel_id": "rules" } }
-                    ]
-                }
-            ]
+            "kind": "item",
+            "height": {"vh": 100},
+            "content": {"component": "sandbox_panel"}
         }
     }]);
     for sc in [false, true] {
