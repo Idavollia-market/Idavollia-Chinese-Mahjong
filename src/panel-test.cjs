@@ -1,5 +1,4 @@
-// 从插件目录启动。直接调用发行 WASM，模拟不透明源 iframe 的握手、出牌与复盘。
-// 依赖 Node 及本地 playwright。截图只保存在 target，随 npm 脚本及 Rust 源码一并排除出包。
+/** 牌桌面板测试。从插件目录启动，使用发行 WASM 和 Playwright 验证不透明源 iframe 的握手、出牌与复盘。 */
 const fs = require('node:fs'),
   assert = require('node:assert/strict'),
   path = require('node:path')
@@ -59,7 +58,8 @@ function step(action) {
 const root = 'https://host.invalid/',
   bundle = 'https://atp-sandbox.invalid/test/ui_bundle/'
 async function run(browser) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const hasTouch = process.env.PANEL_TOUCH !== '0'
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, hasTouch })
   page.setDefaultTimeout(15000)
   const errors = []
   page.on('pageerror', (e) => {
@@ -174,7 +174,31 @@ async function run(browser) {
     assert.equal(await page.evaluate(() => calls.some(c => c.type === 'action_confirm')), false)
   }
   const first = panel.locator('[data-hand="0"]')
-  await first.click()
+  // 竖屏改选和宿主回执不能撤下透视桌面、牌背或手牌，即使下一帧看起来完全一样。
+  await page.setViewportSize({ width: 390, height: 760 })
+  await panel.waitForSelector('#stage[data-layout=portrait]')
+  const keepNodes = async (selector) => {
+    const nodes = await panel.evaluateHandle((s) => [...document.querySelectorAll(s)], selector)
+    assert.ok(await nodes.evaluate((items) => items.length > 0))
+    return async () => assert.deepEqual(
+      await nodes.evaluate((items) => items.filter((el) => !el.isConnected).map((el) => el.className || el.id).slice(0, 5)),
+      [],
+      '刷新时移除了 ' + selector,
+    )
+  }
+  const checkDesk = await keepNodes('.plane, .inlay, #counter, .river, .rack, .seat')
+  const checkBacks = await keepNodes('.rack:not(.rack0) .back')
+  const checkHand = await keepNodes('[data-hand]')
+  if (hasTouch) {
+    const flat = await panel.evaluate(() => {
+      const isFlat = (node, pseudo) => new DOMMatrix(getComputedStyle(node, pseudo).transform).is2D
+      return [...document.querySelectorAll('.plane, .rack, .back i')].every(el => isFlat(el)) &&
+        [...document.querySelectorAll('.back')].every(el => isFlat(el, '::before') && isFlat(el, '::after'))
+    })
+    assert.ok(flat, '触控桌面不应使用三维牌架或牌背')
+  }
+  const pick = (tile) => hasTouch ? tile.tap() : tile.click()
+  await pick(first)
   await ready(await latest())
   await rulesButton.click()
   assert.match(await rules.textContent(), /大众麻将 · 1 局 · 3 番封顶/)
@@ -184,15 +208,21 @@ async function run(browser) {
   assert.equal(await rules.count(), 0)
   assert.equal(await first.evaluate((b) => b.classList.contains('selected')), true)
   const btn = panel.locator('[data-hand="4"]')
-  await btn.click()
+  await pick(btn)
   const changed = await latest()
   await ready(changed)
+  await checkDesk()
+  await checkBacks()
+  await checkHand()
+  await page.setViewportSize({ width: 1280, height: 720 })
   await panel.locator('[data-toggle=sort]').click()
   await panel.locator('[data-toggle=sort]').click()
   assert.equal(await panel.locator('[data-hand].selected').getAttribute('data-hand'), '4')
   await shot('selected')
   await send({ type: 'action_state', expected_phase_seq: seq, action_type: null, ready: false, busy: false })
   await panel.waitForSelector('[data-hand].selected', { state: 'detached' })
+  await checkDesk()
+  await checkBacks()
   await btn.click()
   const act = await latest()
   assert.equal(act.action_type, 'discard')
@@ -207,6 +237,8 @@ async function run(browser) {
   await panel.waitForFunction(() => document.querySelector('.hint')?.textContent.includes('处理中'))
   await send({ type: 'action_result', ok: true, request_id: act.request_id })
   assert.equal(await btn.getAttribute('aria-disabled'), 'true')
+  await checkDesk()
+  await checkBacks()
   await btn.click({ force: true })
   assert.equal((await edits()).length, count)
   step(act)
@@ -216,6 +248,8 @@ async function run(browser) {
     String(act.payload.tile),
   )
   assert.equal(await panel.locator('[data-hand]').count(),13)
+  await checkDesk()
+  await checkBacks()
   await checkStanding(3)
   const finish = async label => {
     let n=0
@@ -242,9 +276,11 @@ async function run(browser) {
   const hand=project().private_state.hand
   const selected=hand.map((t,i)=>i).filter(i=>Math.floor(hand[i]/9)===Math.floor(hand[6]/9))
   const ids=selected.length>=3?selected:hand.map((t,i)=>i).filter(i=>Math.floor(hand[i]/9)===Math.floor(hand[0]/9))
+  const checkExchange = await keepNodes('.plane, .rack, .rack .tile')
   for(const i of ids.slice(0,3))await panel.locator('[data-hand="'+i+'"]').click()
   const change=await latest()
   await ready(change)
+  await checkExchange()
   assert.equal(change.action_type,'exchange')
   await rulesButton.click()
   assert.match(await rules.textContent(), /随机决定统一的换牌方向/)
@@ -267,6 +303,15 @@ async function run(browser) {
   assert.ok(playable.length && playable.every(t=>Math.floor(t/9)===missing))
   await shot('forced')
   const save=project()
+  const stress = structuredClone(save)
+  const opposite = stress.public_state.players[2]
+  opposite.river = Array.from({ length: 23 }, (_, j) => j)
+  opposite.count = 10
+  opposite.sets = [{ kind: '加杠', tiles: [24, 24, 24, 24], from: 1, taken: 24 }]
+  await sync(stress)
+  const stacked = await panel.locator('.rack2 .stacked').boundingBox()
+  const river = await panel.locator('.r2').boundingBox()
+  assert.ok(stacked.y + stacked.height <= river.y, '加杠挡住对家牌河')
   const spec=project({viewer_id:'spectator',access:'spectator'})
   assert.equal(spec.private_state,null)
   await sync(spec,true)
@@ -335,6 +380,9 @@ async function run(browser) {
   await page.setViewportSize({width:1280,height:720})
   await finish('sichuan-result')
   await sync(save,true)
+  await panel.waitForSelector('#overlay [role=dialog]', { state: 'detached' })
+  assert.equal(await panel.locator('.rack:not(.rack0) .concealed [data-tile]').count(), 0, '回看时残留摊开的对手牌面')
+  await checkStanding(3)
 
   assert.deepEqual(errors,[])
   console.log('牌桌多尺寸、两种玩法规则、左右上角净空、结算、观战、只读跳转通过')

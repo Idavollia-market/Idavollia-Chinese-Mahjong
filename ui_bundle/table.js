@@ -1,4 +1,4 @@
-// 竹影茶楼。仅消费当前查看者投影，所有动作都取自规则插件的白名单。
+/** 竹影茶楼。仅消费当前查看者投影，所有动作都取自规则插件的白名单。 */
 ;(() => {
   'use strict'
   const $ = (s) => document.querySelector(s)
@@ -96,6 +96,7 @@
   const post = (data) => parent.postMessage(data, '*')
   const draft = window.connectDraft((state, message) => {
     if (!view || readOnly) return
+    const wasWaiting = !!pendingDraw
     if (state.busy || state.action_type) {
       clearTimeout(timer)
       clearPendingDraw()
@@ -114,7 +115,9 @@
       group = ''
       if (swapping.length === 3) swapping = []
     }
-    render()
+    // 草稿回执可能紧跟在点牌之后。只有提前结束摸牌停顿才需要同步桌心和牌数。
+    if (wasWaiting && !pendingDraw) render()
+    else refreshSelection()
     toast(message)
   })
   const playable = () => !readOnly && mine && !draft.busy
@@ -189,10 +192,18 @@
       .map((m) => `<div class="meld" title="${m.kind} · ${pub.players[m.from].wind}家">${meld(m, i)}</div>`)
       .join('')
   }
-  function river(row, i, d) {
+  // Android WebView 重建透视图层时可能短暂露出桌布。分区保留节点，跳过内容相同的写入。
+  const markup = new WeakMap()
+  function fill(node, html) {
+    if (markup.get(node) === html) return
+    node.innerHTML = html
+    markup.set(node, html)
+  }
+  function river(node, row, i, d) {
     const rows = Math.ceil(row.river.length / 6)
-    // 不折叠长牌河。极端情况下按整行缩放，给自家选牌预留抬起空间。
-    const scale = Math.min(1, (d % 2 ? 388 : 242) / (Math.max(rows, 1) * 69))
+    // 触屏的正交投影没有远端透视缩小，长牌河要给对家叠放的加杠留出空间。
+    const limit = d % 2 ? 388 : d === 2 && matchMedia('(pointer: coarse)').matches ? 196 : 242
+    const scale = Math.min(1, limit / (Math.max(rows, 1) * 69))
     let html = ''
     for (let start = 0; start < row.river.length; start += 6) {
       const line = row.river.slice(start, start + 6)
@@ -215,53 +226,66 @@
           .join('') +
         '</div>'
     }
-    return `<div class="river r${d}" style="--fit:${scale}">${html}</div>`
+    node.style.setProperty('--fit', scale)
+    fill(node, html)
   }
   function counter(row, i, d, active) {
     return `<div class="score s${d} ${active ? 'lit' : ''}"><b class="${row.wind === '东' ? 'east' : ''}">${row.wind}</b><strong>${row.points}</strong></div>`
   }
-  function seatTag(row, i, d, active) {
+  function seatTag(node, row, i, active) {
     const nick = esc(view.players[i].display_name)
-    return `<section class="seat p${d} ${active ? 'active' : ''}" data-seat="${i}">
-      <div class="seal">${row.wind}</div><div class="nickname" title="${nick}">${nick}</div>
-      <div class="tags">${row.missing != null ? '<b>缺' + '万筒条'[row.missing] + '</b>' : ''}${row.won ? '<b class="won-tag">已胡</b>' : ''}</div></section>`
+    node.classList.toggle('active', active)
+    fill(node, `<div class="seal">${row.wind}</div><div class="nickname" title="${nick}">${nick}</div>
+      <div class="tags">${row.missing != null ? '<b>缺' + '万筒条'[row.missing] + '</b>' : ''}${row.won ? '<b class="won-tag">已胡</b>' : ''}</div>`)
   }
   function discardHint(t) {
     const tip = mine?.after_discard?.[t]
     return tip ? '听 ' + tip.map(name).join(' ') : ''
   }
-  function rack(row, i, d) {
+  function rack(node, row, i) {
     const self = mine?.seat === i
     const hideDraw = Boolean(pendingDraw && i === pub.turn)
-    let faces
+    fill(node, `<div class="concealed"></div>${sets(row, i)}`)
+    const hand = node.firstElementChild
     if (self) {
       const visible = hideDraw && mine.draw != null ? ordered.slice(0, -1) : ordered
-      faces = visible
+      fill(hand, visible
         .map((t, j) => {
           const draw = !hideDraw && j === visible.length - 1 && mine.draw != null
-          const exchange = actions.has('exchange')
-          const ok = !hideDraw && (exchange
-            ? swapping.includes(j) || (swapping.length < 3 && ordered.filter(x => suit(x) === suit(t)).length >= 3 && (!swapping.length || suit(ordered[swapping[0]]) === suit(t)))
-            : discards.has(t))
           const tip = discardHint(t)
           return tile(
             t,
-            [
-              draw ? 'drawn' : '',
-              !hideDraw && tip ? 'candidate' : '',
-              !hideDraw && (selected === j || swapping.includes(j)) ? 'selected' : '',
-              !hideDraw && (exchange || discards.size) && !ok ? 'muted' : '',
-            ].join(' '),
-            `data-hand="${j}" ${ok && playable() ? '' : 'aria-disabled="true"'}`,
+            [draw ? 'drawn' : '', !hideDraw && tip ? 'candidate' : ''].join(' '),
+            `data-hand="${j}"`,
             (draw ? '摸入 · ' : '') + name(t) + (tip ? ' · 打后' + tip : ''),
           )
         })
-        .join('')
+        .join(''))
+    } else if (row.shown) {
+      fill(hand, tiles(row.shown))
     } else {
+      // 摸打只增减末尾的暗牌。复盘从摊牌退回时先清空所有明牌。
       const count = hideDraw ? Math.max(0, row.count - 1) : row.count
-      faces = tiles(row.shown || Array(count).fill(null))
+      if (markup.delete(hand)) hand.replaceChildren()
+      while (hand.childElementCount > count) hand.lastElementChild.remove()
+      if (hand.childElementCount < count) hand.insertAdjacentHTML('beforeend', tile(null).repeat(count - hand.childElementCount))
     }
-    return `<div class="rack rack${d}" data-rack="${i}"><div class="concealed">${faces}</div>${sets(row, i)}</div>`
+  }
+  function refreshSelection() {
+    const hideDraw = pendingDraw && mine?.seat === pub.turn
+    const exchange = actions.has('exchange')
+    table.querySelectorAll('[data-hand]').forEach((btn) => {
+      const j = Number(btn.dataset.hand)
+      const t = ordered[j]
+      const ok = !hideDraw && (exchange
+        ? swapping.includes(j) || (swapping.length < 3 && ordered.filter(x => suit(x) === suit(t)).length >= 3 && (!swapping.length || suit(ordered[swapping[0]]) === suit(t)))
+        : discards.has(t))
+      btn.classList.toggle('selected', !hideDraw && (selected === j || swapping.includes(j)))
+      btn.classList.toggle('muted', !!(!hideDraw && (exchange || discards.size) && !ok))
+      if (ok && playable()) btn.removeAttribute('aria-disabled')
+      else if (!btn.hasAttribute('aria-disabled')) btn.setAttribute('aria-disabled', 'true')
+    })
+    operationBar()
   }
   const toggle = (k) => `<button data-toggle="${k}" aria-pressed="${opt[k]}">${labels[k]}<i></i></button>`
   function controls() {
@@ -315,7 +339,7 @@
     }
     if (readOnly && mine) msg = '只读 · 席位复盘'
     bar.classList.toggle('combinations', !!group)
-    bar.innerHTML = `<div class="hint">${esc(msg)}</div><div class="buttons">${html}</div>`
+    fill(bar, `<div class="hint">${esc(msg)}</div><div class="buttons">${html}</div>`)
   }
   function rankCards() {
     const ranks = pub.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.points - a.points || a.i - b.i)
@@ -471,10 +495,17 @@
       ${result && actions.has('next') ? '<button class="next" data-act="next">下一局</button>' : ''}</section></div>`
     if (scrollTop) overlay.querySelector('.scroll').scrollTop = scrollTop
   }
+  function mountTable() {
+    const rivers = pub.players.map((_, i) => `<div class="river r${direction(i)}"></div>`)
+    const seats = pub.players.map((_, i) => {
+      const d = direction(i)
+      return `<section class="seat p${d}" data-seat="${i}"></section><div class="rack rack${d}" data-rack="${i}"></div>`
+    })
+    table.innerHTML = `<div class="plane"><div class="inlay"></div><div id="counter"></div>${rivers.join('')}</div>
+      ${seats.join('')}<div id="controls"></div><div id="operations"></div>`
+  }
   function render() {
-    let grid = '',
-      scores = '',
-      players = ''
+    let scores = ''
     // 吃碰杠或胡牌尚未确认、或正在等待拟真停顿时，灯仍停在出牌人，确认/摸牌后再切到下家。
     const lampId = pendingDraw
       ? view.players[pendingDraw.discardSeat]?.actor_id
@@ -486,15 +517,16 @@
       const d = direction(i),
         active = view.players[i].actor_id === lampId
       scores += counter(row, i, d, active)
-      grid += river(row, i, d)
-      players += seatTag(row, i, d, active) + rack(row, i, d)
+      river($(`.river.r${d}`), row, i, d)
+      seatTag($(`.seat.p${d}`), row, i, active)
+      rack($(`.rack${d}`), row, i)
     })
     document.body.classList.toggle('still', opt.reduced)
     table.inert = !!dialog
-    table.innerHTML = `<div class="plane"><div class="inlay"></div><div id="counter">${scores}
-      <div id="center"><strong>${view.phase === 'exchange' ? '换三张' : view.phase === 'missing' ? '定缺' : '第 ' + pub.hand_no + ' 局'}</strong><span>余 <b>${remaining}</b></span></div>
-      </div>${grid}</div>${players}${controls()}<div id="operations"></div>`
-    operationBar()
+    fill($('#counter'), `${scores}
+      <div id="center"><strong>${view.phase === 'exchange' ? '换三张' : view.phase === 'missing' ? '定缺' : '第 ' + pub.hand_no + ' 局'}</strong><span>余 <b>${remaining}</b></span></div>`)
+    fill($('#controls'), controls())
+    refreshSelection()
     showDialog()
   }
   // 保留同局手牌相对次序，仅使用授权手牌做多重集对齐。切换席位或跳转时重建。
@@ -558,7 +590,8 @@
       }
       return
     }
-    const changedSeat = !view || next.viewer_id !== view.viewer_id || next.room_id !== view.room_id
+    const changedSeat = !view || next.viewer_id !== view.viewer_id || next.room_id !== view.room_id ||
+      next.private_state?.seat !== view.private_state?.seat || next.public_state.seats !== pub.seats
     const reset = changedSeat || next.round_num !== previousRound || next.phase_seq !== view.phase_seq + 1
     const prev = Motion.capture()
     Motion.stop()
@@ -575,6 +608,7 @@
     pub = view.public_state
     mine = Array.isArray(view.private_state?.hand) ? view.private_state : null
     focus = mine?.seat ?? focus % pub.seats
+    if (changedSeat) mountTable()
     readOnly = data.read_only !== false || !mine
     actions = new Map((readOnly ? [] : view.allowed_actions).map((a) => [a.action_type, a]))
     const choices = actions.get('discard')?.payload_schema?.properties?.tile?.oneOf
@@ -629,12 +663,11 @@
         swapping = swapping.filter(x => x !== j)
       } else swapping.push(j)
       if (swapping.length === 3) submit('exchange', {group: exchangeName()})
-      render()
+      refreshSelection()
       return
     }
     selected = j
-    table.querySelectorAll('[data-hand]').forEach((b) => b.classList.toggle('selected', b === btn))
-    operationBar()
+    refreshSelection()
     submit('discard', { tile: t })
   }
   stage.addEventListener('pointerdown', () => {
@@ -675,7 +708,10 @@
       return
     }
     if (['rules', 'settings', 'result', 'ledger'].includes(a.command)) dialog = a.command
-    if (a.command === 'rotate' && !mine) focus = (focus + 1) % pub.seats
+    if (a.command === 'rotate' && !mine) {
+      focus = (focus + 1) % pub.seats
+      mountTable()
+    }
     if (a.command === 'speed') opt.speed = opt.speed === 1 ? 1.5 : opt.speed === 1.5 ? 2 : 1
     render()
     auto()
