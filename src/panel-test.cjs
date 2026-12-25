@@ -267,6 +267,7 @@ async function run(browser) {
       await panel.locator('.account').click()
     }
     assert.equal(await panel.locator('.payment').count(),state.data.ledger.length)
+    assert.equal(await panel.locator('.balance-row').count(),4)
   }
   await finish('classic-result')
   state = init(4,{mode:'sichuan'})

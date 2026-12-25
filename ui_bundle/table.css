@@ -1439,6 +1439,9 @@ em.loss {
   color: #f6dfab;
 }
 .win-split {
+  max-width: 28em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   font-size: 24px;
   color: #b8e4e1;
   font-weight: 600;
@@ -1519,12 +1522,14 @@ em.loss {
   background: #146352;
   color: #ffebbb;
 }
+.balance-row,
 .payment {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
   padding: 15px 4px;
   border-bottom: 1px solid #80998866;
 }
+.balance-row b,
 .payment b {
   color: var(--aqua);
 }

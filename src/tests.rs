@@ -108,6 +108,14 @@ fn plain_and_multiple() {
             assert_eq!(g.points, [-1, 1, 0, 0])
         }
         assert!(g.done);
+        assert_eq!(g.ledger.len(), g.wins.len());
+        for (entry, win) in g.ledger.iter().zip(&g.wins) {
+            assert_eq!(entry.payers, [0]);
+            assert_eq!(entry.seat, win.seat);
+            assert_eq!(entry.unit, 1 << win.fan);
+            assert_eq!(win.points, entry.unit);
+        }
+        assert_eq!(g.delta.iter().sum::<i32>(), 0);
         assert_eq!(g.wins[0].fan, 0)
     }
 }

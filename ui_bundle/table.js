@@ -376,8 +376,13 @@
           </div>`,
         )
         .join('')
-    const capped = w.items.reduce((n, x) => n + x[1], 0) > w.fan
-    const splitText = w.tsumo ? `${w.points / w.unit} 家各付 ${w.unit} 分` : `${pub.players[w.source].wind}家支付`
+    const rawFan = w.items.reduce((n, x) => n + x[1], 0)
+    const capped = rawFan > w.fan
+    const entry = pub.ledger?.find(e => e.seat === w.seat && ['自摸','点炮胡','抢杠胡'].includes(e.kind))
+    const payers = entry ? entry.payers.map(i => pub.players[i].wind).join('、') :
+      w.tsumo ? String(w.points / w.unit) : pub.players[w.source].wind
+    const splitText = (capped ? rawFan + '番封至' + w.fan + '番 · ' : '') +
+      payers + '家' + (w.points > w.unit ? '各' : '') + '付 2^' + w.fan + ' = ' + w.unit + ' 分'
     const tabs =
       pub.wins.length > 1
         ? `<div class="win-tabs" role="tablist">${pub.wins
@@ -443,7 +448,11 @@
       <strong>${pub.players[e.seat].wind}家 · ${e.kind} ${name(e.tile)}</strong>
       <span>${e.payers.map(i => pub.players[i].wind).join('、')}家${e.payers.length > 1 ? '各' : ''}付 ${e.unit}</span>
       <b>+${e.unit * e.payers.length}</b></div>`).join('')
-    return (entries || '<p>本局暂无收付</p>') + '<h3>累计分与本局增减</h3>' + rankCards()
+    const balances = pub.players.map((p,i) => {
+      const pay = pub.ledger.reduce((n,e) => n + (e.payers.includes(i) ? e.unit : 0), 0)
+      return `<div class="balance-row"><b>${esc(p.wind)}家</b><span>收入 ${pay + p.delta} · 支出 ${pay}</span><b>${p.points - p.delta} → ${p.points}</b></div>`
+    }).join('')
+    return (entries || '<p>本局暂无收付</p>') + '<h3>各家收支与前后积分</h3>' + balances + rankCards()
   }
   function rulesBody() {
     const { sichuan, length, cap, multi_ron } = pub.options
