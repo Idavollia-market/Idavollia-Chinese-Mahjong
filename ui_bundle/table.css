@@ -32,14 +32,6 @@ body[data-layout='portrait'] {
     radial-gradient(ellipse 74% 76% at 50% 48%, transparent 44%, #031712a8 100%),
     url(mat.webp) center/cover no-repeat #06211c;
 }
-body.felt[data-layout='compact'],
-body.felt[data-layout='tablet'],
-body.felt[data-layout='portrait'] {
-  background:
-    repeating-linear-gradient(75deg, #fff1 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(110deg, #001c1411 0 2px, transparent 2px 5px),
-    radial-gradient(#339775, #12624d 64%, #053e34);
-}
 button {
   font: inherit;
   color: inherit;
@@ -105,15 +97,6 @@ svg {
     linear-gradient(180deg, #061e19 0%, transparent 11%, transparent 89%, #061e19 100%),
     radial-gradient(ellipse 70% 72% at 50% 48%, transparent 46%, #03161299 100%),
     url(mat.webp) center/cover no-repeat;
-}
-body.felt .surface-mat {
-  background:
-    repeating-linear-gradient(75deg, #fff1 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(110deg, #001c1411 0 2px, transparent 2px 5px),
-    radial-gradient(ellipse 56% 42% at 50% 50%, #339775, #12624d 64%, #053e34);
-}
-body.felt .surface-mat:before {
-  display: none;
 }
 .rail {
   position: absolute;

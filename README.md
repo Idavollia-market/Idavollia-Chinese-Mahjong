@@ -23,7 +23,7 @@ AI Tabletop Engine 的四人麻将插件，支持本地单人、联机和全 AI 
 
 在客户端「设置 → 插件」导入打包好的 `.atp` 文件，从游戏库选择「中国麻将」创建房间。联机时各席需安装相同版本，客户端需支持沙盒面板。
 
-点选手牌后在底部浮条确认。换牌时选择三张同花色牌，点已选的牌可取消选择。左上角的「本局流水」可查看胡牌和杠分明细。
+点选手牌后在底部浮条确认。换牌时选择三张同花色牌，点已选的牌可取消选择。点击牌桌工具栏的书本查看本局规则。结算时可在「本局流水」查看胡牌和杠分明细。
 
 ## 构建与测试
 
@@ -37,7 +37,7 @@ Copy-Item target/wasm32-unknown-unknown/release/atp_chinese_mahjong.wasm plugin.
 atp validate .
 atp sim . --players 4 --games 10 --seed 1 --max-turns 350
 atp pack . -o dist
-atp validate dist/chinese_mahjong-0.2.1.atp
+atp validate dist/chinese_mahjong-0.2.2.atp
 ```
 
 面板测试入口为 `node src/panel-test.cjs`，需安装 Playwright 和 Chromium。原生房间测试位于 `src/native-test`，依赖本地 AI Tabletop Engine 源码，具体路径见该目录的 Cargo.toml。
